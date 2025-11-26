@@ -1,0 +1,75 @@
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: aaharverse-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - aaharverse-network
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: aaharverse-backend
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - NODE_ENV=development
+      - MONGODB_URI=mongodb://mongodb:27017/aaharverse
+      - JWT_SECRET=your_super_secret_jwt_key_change_in_production
+      - JWT_EXPIRE=7d
+      - STRIPE_SECRET_KEY=sk_test_your_stripe_secret_key
+      - FRONTEND_URL=http://localhost:3000
+      - MAX_FILE_SIZE=5242880
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - aaharverse-network
+    volumes:
+      - ./backend/uploads:/app/uploads
+
+  gamification:
+    build: ./gamification
+    container_name: aaharverse-gamification
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - MONGODB_URI=mongodb://mongodb:27017/aaharverse
+      - JWT_SECRET=your_super_secret_jwt_key_change_in_production
+      - XP_QUIZ_COMPLETION=50
+      - XP_QUIZ_BONUS=20
+      - XP_ECO_LOW=10
+      - XP_ECO_MEDIUM=25
+      - XP_ECO_HIGH=50
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - aaharverse-network
+
+  frontend:
+    build: ./frontend
+    container_name: aaharverse-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+      - gamification
+    networks:
+      - aaharverse-network
+
+networks:
+  aaharverse-network:
+    driver: bridge
+
+volumes:
+  mongodb_data:

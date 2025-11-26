@@ -1,0 +1,7 @@
+{
+    "proxies": {
+        "http-proxy": "",
+        "https-proxy": "",
+        "no-proxy": "localhost,127.0.0.1,docker.io,*.docker.io,registry-1.docker.io,*.cloudflarestorage.com,production.cloudflare.docker.com"
+    }
+}
